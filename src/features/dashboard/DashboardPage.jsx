@@ -1,13 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import Alert from "../../components/ui/Alert";
 import Badge from "../../components/ui/Badge";
 import Modal from "../../components/ui/Modal";
-import kiosService from "../../services/kiosService";
-import retribusiService from "../../services/retribusiService";
-import socket from "../../services/socket";
 import DashboardLiveMap from "../../components/map/DashboardLiveMap";
 import {
   formatRupiah,
@@ -16,7 +12,6 @@ import {
   formatWaktuWIB,
   getTodayString,
   getYesterdayString,
-  getAdjacentDayString,
 } from "../../utils/formatters";
 import {
   DollarSign,
@@ -41,345 +36,66 @@ import {
   FileSpreadsheet,
   Check,
 } from "lucide-react";
+import { useDashboardFilter } from "./hooks/useDashboardFilter";
+import { useKiosManagement } from "./hooks/useKiosManagement";
+import { useDashboardMonitoring } from "./hooks/useDashboardMonitoring";
 
 export default function DashboardPage() {
   const { user, logout } = useAuth();
 
-  // Navigation Menu: "live" | "kios" | "fraud"
-  const [activeMenu, setActiveMenu] = useState("live");
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const {
+    activeMenu,
+    setActiveMenu,
+    isMobileSidebarOpen,
+    setIsMobileSidebarOpen,
+    selectedDate,
+    setSelectedDate,
+    isToday,
+    isYesterday,
+    handlePrevDay,
+    handleNextDay,
+  } = useDashboardFilter();
 
-  // State Filter Periode Tanggal Penarikan (Default: Hari Ini)
-  const [selectedDate, setSelectedDate] = useState(getTodayString());
-  const isToday = selectedDate === getTodayString();
-  const isYesterday = selectedDate === getYesterdayString();
+  const {
+    kiosList,
+    isLoadingKios,
+    kiosError,
+    searchKios,
+    setSearchKios,
+    filterLantai,
+    setFilterLantai,
+    filteredKios,
+    isAddModalOpen,
+    setIsAddModalOpen,
+    newKiosForm,
+    setNewKiosForm,
+    isSubmittingKios,
+    addKiosError,
+    setAddKiosError,
+    addKiosSuccess,
+    handleCreateKios,
+    selectedKios,
+    setSelectedKios,
+    fetchKios,
+  } = useKiosManagement();
 
-  // Handler Navigasi Hari Sebelumnya & Berikutnya
-  const handlePrevDay = () => {
-    setSelectedDate(getAdjacentDayString(selectedDate, -1));
-  };
-
-  const handleNextDay = () => {
-    const nextStr = getAdjacentDayString(selectedDate, 1);
-    if (nextStr <= getTodayString()) {
-      setSelectedDate(nextStr);
-    }
-  };
-
-  // State Data Kios (Fase 3)
-  const [kiosList, setKiosList] = useState([]);
-  const [isLoadingKios, setIsLoadingKios] = useState(false);
-  const [kiosError, setKiosError] = useState("");
-  const [searchKios, setSearchKios] = useState("");
-  const [filterLantai, setFilterLantai] = useState("ALL");
-
-  // State Monitoring Real-Time & WebSockets (Fase 6)
-  const [stats, setStats] = useState({
-    total_transaksi_lunas: 0,
-    total_nominal_terkumpul: 0,
-    total_fraud_ditolak: 0,
-  });
-  const [transactions, setTransactions] = useState([]);
-  const [isLoadingMonitoring, setIsLoadingMonitoring] = useState(false);
-  const [monitoringError, setMonitoringError] = useState("");
-  const [isSocketConnected, setIsSocketConnected] = useState(socket.connected);
-  const [realtimeNotification, setRealtimeNotification] = useState(null);
-  const [newlyAddedTrxId, setNewlyAddedTrxId] = useState(null);
-
-  // State Feedback Sinkronisasi Manual
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncFeedback, setSyncFeedback] = useState("");
-
-  // State Modal Preview QR
-  const [selectedKios, setSelectedKios] = useState(null);
-
-  // State Modal Tambah Kios
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [newKiosForm, setNewKiosForm] = useState({
-    kode_kios: "",
-    nama_pemilik: "",
-    jenis_dagangan: "",
-    lantai: "LANTAI_1",
-    tarif_retribusi: 5000,
-  });
-  const [isSubmittingKios, setIsSubmittingKios] = useState(false);
-  const [addKiosError, setAddKiosError] = useState("");
-  const [addKiosSuccess, setAddKiosSuccess] = useState("");
-
-  const fetchKios = useCallback(async () => {
-    setIsLoadingKios(true);
-    setKiosError("");
-    try {
-      const response = await kiosService.getAllKios();
-      setKiosList(response.data || []);
-    } catch (err) {
-      setKiosError(
-        err.response?.data?.message || err.message || "Gagal memuat data kios",
-      );
-    } finally {
-      setIsLoadingKios(false);
-    }
-  }, []);
-
-  const fetchMonitoringData = useCallback(
-    async (isSilent = false, targetDate = selectedDate) => {
-      if (!isSilent) setIsLoadingMonitoring(true);
-      setMonitoringError("");
-      try {
-        const [statsRes, transRes] = await Promise.all([
-          retribusiService.getStatistikHariIni(targetDate),
-          retribusiService.getAllTransactions({ tanggal: targetDate }),
-        ]);
-
-        if (statsRes?.data) setStats(statsRes.data);
-        if (transRes?.data) setTransactions(transRes.data || []);
-      } catch (err) {
-        if (!isSilent) {
-          setMonitoringError(
-            err.response?.data?.message ||
-              err.message ||
-              "Gagal memuat data monitoring real-time",
-          );
-        }
-      } finally {
-        if (!isSilent) setIsLoadingMonitoring(false);
-      }
-    },
-    [selectedDate],
-  );
-
-  // Handler Sinkronisasi Lengkap
-  const handleManualSync = async () => {
-    setIsSyncing(true);
-    setSyncFeedback("");
-    try {
-      if (!socket.connected) {
-        socket.connect();
-      }
-      await Promise.all([
-        fetchKios(),
-        fetchMonitoringData(false, selectedDate),
-      ]);
-      setSyncFeedback(
-        `Tersinkronisasi ${new Date().toLocaleTimeString("id-ID")}`,
-      );
-      setTimeout(() => setSyncFeedback(""), 3500);
-    } catch (err) {
-      console.warn("Sinkronisasi manual menemui kendala:", err);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  // Muat data saat selectedDate berubah
-  useEffect(() => {
-    let isSubscribed = true;
-    (async () => {
-      await Promise.resolve();
-      if (isSubscribed) {
-        fetchMonitoringData(false, selectedDate);
-      }
-    })();
-    return () => {
-      isSubscribed = false;
-    };
-  }, [selectedDate, fetchMonitoringData]);
-
-  // Lifecycle WebSocket & Data Kios
-  useEffect(() => {
-    let isSubscribed = true;
-    (async () => {
-      await Promise.resolve();
-      if (isSubscribed) {
-        fetchKios();
-      }
-    })();
-
-    if (!socket.connected) {
-      socket.connect();
-    }
-
-    const handleConnect = () => {
-      console.log("[Socket.io] Dashboard terhubung:", socket.id);
-      setIsSocketConnected(true);
-    };
-
-    const handleDisconnect = (reason) => {
-      console.warn("[Socket.io] Dashboard terputus:", reason);
-      setIsSocketConnected(false);
-    };
-
-    const handleConnectError = (error) => {
-      console.warn("[Socket.io] Kesalahan koneksi:", error.message);
-      setIsSocketConnected(false);
-    };
-
-    // Listener Utama: Tangkap Transaksi Baru dari Petugas Secara Real-Time
-    const handleTransaksiBaru = (payload) => {
-      const newTrx = payload.data;
-      if (!newTrx) return;
-
-      console.log(
-        "[Socket.io] Real-time transaksi baru diterima:",
-        newTrx.kode_kios,
-      );
-
-      const todayStr = getTodayString();
-      const isCurrentlyToday = selectedDate === todayStr;
-
-      if (isCurrentlyToday) {
-        setNewlyAddedTrxId(newTrx.id);
-        setTimeout(() => setNewlyAddedTrxId(null), 2500);
-
-        setTransactions((prev) => {
-          const alreadyExists = prev.some((t) => t.id === newTrx.id);
-          if (alreadyExists) return prev;
-          return [newTrx, ...prev];
-        });
-
-        setStats((prev) => ({
-          ...prev,
-          total_transaksi_lunas: (prev.total_transaksi_lunas || 0) + 1,
-          total_nominal_terkumpul:
-            (prev.total_nominal_terkumpul || 0) + Number(newTrx.nominal || 0),
-        }));
-
-        fetchMonitoringData(true, todayStr);
-      }
-
-      setRealtimeNotification({
-        type: "SUCCESS",
-        title: "SETORAN LAPAK DITERIMA",
-        message: `Kios ${newTrx.kode_kios} (${newTrx.nama_pemilik}) telah melunasi ${formatRupiah(newTrx.nominal)}`,
-        time: formatWaktuWIB(new Date()),
-        isTodayView: isCurrentlyToday,
-      });
-    };
-
-    const handleFraudTerdeteksi = (payload) => {
-      const todayStr = getTodayString();
-      if (selectedDate === todayStr) {
-        setStats((prev) => ({
-          ...prev,
-          total_fraud_ditolak: (prev.total_fraud_ditolak || 0) + 1,
-        }));
-        fetchMonitoringData(true, todayStr);
-      }
-
-      setRealtimeNotification({
-        type: "FRAUD",
-        title: "PERINGATAN AUDIT SPASIAL",
-        message:
-          payload.message || "Upaya penagihan di luar radius pasar diblokir!",
-        time: new Date().toLocaleTimeString("id-ID"),
-        isTodayView: selectedDate === todayStr,
-      });
-    };
-
-    socket.on("connect", handleConnect);
-    socket.on("disconnect", handleDisconnect);
-    socket.on("connect_error", handleConnectError);
-    socket.on("transaksi_baru", handleTransaksiBaru);
-    socket.on("fraud_terdeteksi", handleFraudTerdeteksi);
-
-    const heartbeatInterval = setInterval(() => {
-      if (selectedDate === getTodayString()) {
-        fetchMonitoringData(true, selectedDate);
-      }
-    }, 12000);
-
-    return () => {
-      clearInterval(heartbeatInterval);
-      socket.off("connect", handleConnect);
-      socket.off("disconnect", handleDisconnect);
-      socket.off("connect_error", handleConnectError);
-      socket.off("transaksi_baru", handleTransaksiBaru);
-      socket.off("fraud_terdeteksi", handleFraudTerdeteksi);
-    };
-  }, [fetchKios, fetchMonitoringData, selectedDate]);
-
-  const handleCreateKios = async (e) => {
-    e.preventDefault();
-    setAddKiosError("");
-    setAddKiosSuccess("");
-
-    if (!newKiosForm.kode_kios.trim()) {
-      setAddKiosError("Kode kios wajib diisi (Contoh: K-LT1-03)");
-      return;
-    }
-    if (!newKiosForm.nama_pemilik.trim()) {
-      setAddKiosError("Nama pemilik lapak wajib diisi");
-      return;
-    }
-    if (!newKiosForm.jenis_dagangan.trim()) {
-      setAddKiosError("Jenis dagangan wajib diisi");
-      return;
-    }
-    if (
-      !newKiosForm.tarif_retribusi ||
-      Number(newKiosForm.tarif_retribusi) <= 0
-    ) {
-      setAddKiosError(
-        "Tarif retribusi harus berupa angka positif (lebih dari 0)",
-      );
-      return;
-    }
-
-    setIsSubmittingKios(true);
-
-    try {
-      const res = await kiosService.generateKios(newKiosForm);
-      setAddKiosSuccess(
-        `Kios ${res.data?.kode_kios} berhasil diterbitkan dengan QR Token HMAC!`,
-      );
-      setNewKiosForm({
-        kode_kios: "",
-        nama_pemilik: "",
-        jenis_dagangan: "",
-        lantai: "LANTAI_1",
-        tarif_retribusi: 5000,
-      });
-      fetchKios();
-      setTimeout(() => {
-        setIsAddModalOpen(false);
-        setAddKiosSuccess("");
-      }, 1500);
-    } catch (err) {
-      const errorMsg =
-        err.response?.data?.message ||
-        err.message ||
-        "Gagal menerbitkan QR kios. Pastikan server backend aktif.";
-      setAddKiosError(errorMsg);
-    } finally {
-      setIsSubmittingKios(false);
-    }
-  };
-
-  const filteredKios = kiosList.filter((k) => {
-    const matchSearch =
-      k.kode_kios.toLowerCase().includes(searchKios.toLowerCase()) ||
-      k.nama_pemilik.toLowerCase().includes(searchKios.toLowerCase()) ||
-      k.jenis_dagangan.toLowerCase().includes(searchKios.toLowerCase());
-    const matchLantai = filterLantai === "ALL" || k.lantai === filterLantai;
-    return matchSearch && matchLantai;
-  });
-
-  // Transaksi Ditolak / Fraud Filtered
-  const rejectedTransactions = transactions.filter(
-    (t) => t.status === "DITOLAK" || !t.is_geofence_valid,
-  );
-
-  // Set ID / kode kios yang sudah lunas pada tanggal terpilih
-  const lunasKiosSet = new Set(
-    transactions
-      .filter((t) => t.status === "LUNAS")
-      .map((t) => t.kios_id || t.kode_kios),
-  );
-  const totalLunasCount =
-    lunasKiosSet.size > 0
-      ? lunasKiosSet.size
-      : stats.total_transaksi_lunas || 0;
-  const belumLunasCount = Math.max(0, (kiosList.length || 0) - totalLunasCount);
+  const {
+    stats,
+    transactions,
+    rejectedTransactions,
+    totalLunasCount,
+    belumLunasCount,
+    isLoadingMonitoring,
+    monitoringError,
+    setMonitoringError,
+    isSocketConnected,
+    realtimeNotification,
+    setRealtimeNotification,
+    newlyAddedTrxId,
+    isSyncing,
+    syncFeedback,
+    handleManualSync,
+  } = useDashboardMonitoring({ selectedDate, kiosList });
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900">
@@ -466,7 +182,7 @@ export default function DashboardPage() {
 
           <button
             type="button"
-            onClick={handleManualSync}
+            onClick={() => handleManualSync(fetchKios)}
             disabled={isSyncing || isLoadingMonitoring}
             className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-emerald-950 bg-white border border-emerald-200 rounded-md hover:bg-emerald-50 active:bg-emerald-100 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
             title="Sinkronisasi data ulang"
