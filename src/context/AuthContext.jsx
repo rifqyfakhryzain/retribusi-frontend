@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState } from "react";
 import authService from "../services/authService";
 
 const AuthContext = createContext(null);
@@ -10,7 +10,6 @@ function isTokenExpired(token) {
   try {
     const payloadBase64 = token.split(".")[1];
     if (!payloadBase64) return true;
-    // Base64URL decode
     const base64 = payloadBase64.replace(/-/g, "+").replace(/_/g, "/");
     const jsonPayload = decodeURIComponent(
       atob(base64)
@@ -26,67 +25,64 @@ function isTokenExpired(token) {
   }
 }
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+/**
+ * Mengambil sesi autentikasi awal dari localStorage secara sinkron
+ */
+function getInitialAuthState() {
+  try {
+    const storedToken = authService.getToken();
+    const storedUser = authService.getUser();
 
-  // Periksa apakah token & data user sudah tersimpan saat aplikasi pertama dibuka
-  useEffect(() => {
-    try {
-      const storedToken = authService.getToken();
-      const storedUser = authService.getUser();
-
-      if (storedToken && storedUser) {
-        if (isTokenExpired(storedToken)) {
-          console.warn("Sesi lokal telah kedaluwarsa. Menghapus sesi...");
-          authService.clearSession();
-          setToken(null);
-          setUser(null);
-        } else {
-          setToken(storedToken);
-          setUser(storedUser);
-        }
+    if (storedToken && storedUser) {
+      if (isTokenExpired(storedToken)) {
+        console.warn("Sesi lokal telah kedaluwarsa. Menghapus sesi...");
+        authService.clearSession();
+        return { token: null, user: null };
       }
-    } catch (error) {
-      console.error("Gagal membaca sesi lokal:", error);
-      authService.clearSession();
-    } finally {
-      setIsLoading(false);
+      return { token: storedToken, user: storedUser };
     }
-  }, []);
+  } catch (error) {
+    console.error("Gagal membaca sesi lokal:", error);
+    authService.clearSession();
+  }
+  return { token: null, user: null };
+}
+
+export function AuthProvider({ children }) {
+  const [authState, setAuthState] = useState(getInitialAuthState);
+  const [isLoading, setIsLoading] = useState(false);
 
   /**
    * Fungsi Login
    */
   const login = async (username, password) => {
-    const res = await authService.login(username, password);
-    const { token: receivedToken, user: receivedUser } = res.data;
+    setIsLoading(true);
+    try {
+      const res = await authService.login(username, password);
+      const { token: receivedToken, user: receivedUser } = res.data;
 
-    // Simpan ke state React
-    setToken(receivedToken);
-    setUser(receivedUser);
+      setAuthState({ token: receivedToken, user: receivedUser });
+      authService.saveSession(receivedToken, receivedUser);
 
-    // Simpan ke penyimpanan lokal browser (localStorage)
-    authService.saveSession(receivedToken, receivedUser);
-
-    return receivedUser;
+      return receivedUser;
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   /**
    * Fungsi Logout
    */
   const logout = () => {
-    setToken(null);
-    setUser(null);
+    setAuthState({ token: null, user: null });
     authService.clearSession();
   };
 
   const value = {
-    user,
-    token,
-    role: user?.role || null,
-    isAuthenticated: !!token && !!user,
+    user: authState.user,
+    token: authState.token,
+    role: authState.user?.role || null,
+    isAuthenticated: Boolean(authState.token && authState.user),
     isLoading,
     login,
     logout,
@@ -95,7 +91,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// Custom Hook untuk memudahkan penggunaan AuthContext di komponen manapun
+/* eslint-disable-next-line react-refresh/only-export-components */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
