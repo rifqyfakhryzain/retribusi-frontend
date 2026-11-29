@@ -14,9 +14,9 @@ export default function ProtectedRoute({ allowedRoles }) {
   // Tampilkan layar loading saat sesi sedang dibaca dari storage
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-pasar-50 flex flex-col items-center justify-center">
-        <Loader2 className="h-8 w-8 text-pasar-600 animate-spin mb-3" />
-        <p className="text-sm font-medium text-gray-600">Memverifikasi sesi...</p>
+      <div className="min-h-screen bg-emerald-50 flex flex-col items-center justify-center">
+        <Loader2 className="h-8 w-8 text-emerald-700 animate-spin mb-3" />
+        <p className="text-sm font-medium text-slate-600">Memverifikasi sesi...</p>
       </div>
     );
   }
