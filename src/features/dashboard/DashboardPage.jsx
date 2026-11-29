@@ -173,17 +173,30 @@ export default function DashboardPage() {
 
   // Muat data saat selectedDate berubah
   useEffect(() => {
-    fetchMonitoringData(false, selectedDate);
+    let isSubscribed = true;
+    (async () => {
+      await Promise.resolve();
+      if (isSubscribed) {
+        fetchMonitoringData(false, selectedDate);
+      }
+    })();
+    return () => {
+      isSubscribed = false;
+    };
   }, [selectedDate, fetchMonitoringData]);
 
   // Lifecycle WebSocket & Data Kios
   useEffect(() => {
-    fetchKios();
+    let isSubscribed = true;
+    (async () => {
+      await Promise.resolve();
+      if (isSubscribed) {
+        fetchKios();
+      }
+    })();
 
     if (!socket.connected) {
       socket.connect();
-    } else {
-      setIsSocketConnected(true);
     }
 
     const handleConnect = () => {
