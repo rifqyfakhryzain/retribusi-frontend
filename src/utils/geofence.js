@@ -76,6 +76,7 @@ export function evaluateOfficerLocation(latitude, longitude, accuracy = 0) {
       message: "Aktifkan GPS pada ponsel untuk memverifikasi lokasi penagihan.",
       badgeColor: "gray",
       distance: 0,
+      accuracy: 0,
     };
   }
 
@@ -98,6 +99,7 @@ export function evaluateOfficerLocation(latitude, longitude, accuracy = 0) {
       message: "Lokasi sah dan terverifikasi. Anda siap melakukan pemindaian stiker QR.",
       badgeColor: "emerald",
       distance: Math.round(distToCenter),
+      accuracy: Math.round(accuracy || 0),
     };
   }
 
@@ -117,6 +119,7 @@ export function evaluateOfficerLocation(latitude, longitude, accuracy = 0) {
       message: "Lokasi disahkan melalui zona uji coba pengembangan skripsi.",
       badgeColor: "blue",
       distance: Math.round(distToDev),
+      accuracy: Math.round(accuracy || 0),
       isDev: true,
     };
   }
@@ -130,5 +133,6 @@ export function evaluateOfficerLocation(latitude, longitude, accuracy = 0) {
     message: `Posisi Anda berjarak ${km} km dari Pasar Cicalengka. Penagihan di luar kawasan pasar akan ditolak.`,
     badgeColor: "red",
     distance: Math.round(distToCenter),
+    accuracy: Math.round(accuracy || 0),
   };
 }
