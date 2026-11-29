@@ -11,6 +11,11 @@ import retribusiService from "../../services/retribusiService";
 import OfficerRadarMap from "../../components/map/OfficerRadarMap";
 import { evaluateOfficerLocation } from "../../utils/geofence";
 import {
+  formatRupiah,
+  formatTanggalIndo,
+  formatWaktuWIB,
+} from "../../utils/formatters";
+import {
   QrCode,
   LogOut,
   CheckCircle2,
@@ -42,12 +47,7 @@ export default function ScannerPage() {
   const [sessionScans, setSessionScans] = useState([]);
 
   // Format Hari Ini & Agregasi Kas Harian Petugas
-  const todayFormatted = new Date().toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const todayFormatted = formatTanggalIndo(new Date());
 
   const totalNominalHariIni = sessionScans.reduce(
     (acc, curr) => acc + (Number(curr.tarif) || 0),
@@ -85,11 +85,7 @@ export default function ScannerPage() {
               longitude: item.longitude,
               accuracy: item.accuracy,
             },
-            waktu: new Date(item.created_at).toLocaleTimeString("id-ID", {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-            }),
+            waktu: formatWaktuWIB(item.created_at),
           }));
           setSessionScans(formatted);
         }
@@ -181,11 +177,7 @@ export default function ScannerPage() {
           longitude: trx.longitude,
           accuracy: trx.accuracy,
         },
-        waktu: new Date(trx.created_at).toLocaleTimeString("id-ID", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        }),
+        waktu: formatWaktuWIB(trx.created_at),
       };
 
       setSessionScans((prev) => [newRecord, ...prev]);
@@ -195,9 +187,7 @@ export default function ScannerPage() {
         : "Geofence Valid";
 
       setSuccessPaymentMessage(
-        `Retribusi ${trx.kode_kios} (Rp ${Number(trx.nominal).toLocaleString(
-          "id-ID",
-        )}) BERHASIL DISAHKAN (${flagInfo})`,
+        `Retribusi ${trx.kode_kios} (${formatRupiah(trx.nominal)}) BERHASIL DISAHKAN (${flagInfo})`,
       );
 
       setScanResult(null);
@@ -440,7 +430,7 @@ export default function ScannerPage() {
                   Total Terkumpul
                 </span>
                 <span className="text-base font-semibold text-emerald-800 tabular-nums">
-                  Rp {totalNominalHariIni.toLocaleString("id-ID")}
+                  {formatRupiah(totalNominalHariIni)}
                 </span>
               </div>
             </div>
@@ -473,7 +463,7 @@ export default function ScannerPage() {
 
                     <div className="text-right space-y-0.5">
                       <span className="font-mono font-semibold text-slate-900 block tabular-nums">
-                        Rp {Number(item.tarif).toLocaleString("id-ID")}
+                        {formatRupiah(item.tarif)}
                       </span>
                       {item.is_basement ? (
                         <Badge variant="warning" size="sm">
@@ -549,7 +539,7 @@ export default function ScannerPage() {
                 Total Tagihan Retribusi
               </span>
               <div className="text-3xl font-bold font-mono text-emerald-800 mt-1 tabular-nums">
-                Rp {Number(scanResult.tarif).toLocaleString("id-ID")}
+                {formatRupiah(scanResult.tarif)}
               </div>
             </div>
 
