@@ -7,7 +7,6 @@ import {
   ShieldCheck,
   MapPin,
   Activity,
-  ArrowRight,
   Zap,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -70,9 +69,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row font-sans text-slate-900">
-      {/* ========================================================= */}
       {/* Panel Kiri: Identitas Resmi & Pilar Keamanan (Desktop 55%) */}
-      {/* ========================================================= */}
       <div className="hidden lg:flex lg:w-[52%] xl:w-[55%] bg-emerald-950 text-emerald-50 flex-col justify-between p-12 xl:p-16 border-r border-emerald-900 relative overflow-hidden">
         {/* Subtle geometric line overlay */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#064e3b15_1px,transparent_1px),linear-gradient(to_bottom,#064e3b15_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
@@ -163,9 +160,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* ========================================================= */}
-      {/* Panel Kanan: Form Otentikasi Pengguna                     */}
-      {/* ========================================================= */}
+      {/* Panel Kanan: Form Otentikasi Pengguna */}
       <div className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-16 bg-white lg:bg-slate-50 min-h-screen lg:min-h-0">
         {/* Mobile Header Branding */}
         <div className="lg:hidden mb-6 flex items-center gap-3">
