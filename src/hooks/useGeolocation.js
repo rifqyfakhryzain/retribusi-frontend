@@ -11,14 +11,10 @@ export function useGeolocation(options = {}) {
   const [isLoading, setIsLoading] = useState(false);
   const [permissionState, setPermissionState] = useState("unknown");
 
-  const watchIdRef = useRef(null);
-
-  const defaultOptions = {
-    enableHighAccuracy: true, // Wajib presisi tinggi (GPS satelit)
-    timeout: 10000,           // 10 detik batas waktu pencarian satelit
-    maximumAge: 0,            // Jangan gunakan cache koordinat lama
-    ...options,
-  };
+  const optionsRef = useRef(options);
+  useEffect(() => {
+    optionsRef.current = options;
+  }, [options]);
 
   // Cek status izin sensor Geolocation di peramban
   useEffect(() => {
@@ -55,7 +51,7 @@ export function useGeolocation(options = {}) {
    * Mengambil posisi saat ini secara one-shot (Promise-based)
    * Dipanggil tepat saat kamera pemindai berhasil mendeteksi QR Code
    */
-  const getCurrentPosition = useCallback(() => {
+  const getCurrentPosition = useCallback((overrideOptions = {}) => {
     return new Promise((resolve, reject) => {
       if (!("geolocation" in navigator)) {
         const errMsg = "Peramban ini tidak mendukung sensor Geolocation GPS.";
@@ -66,6 +62,14 @@ export function useGeolocation(options = {}) {
 
       setIsLoading(true);
       setError(null);
+
+      const geoOptions = {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+        ...optionsRef.current,
+        ...overrideOptions,
+      };
 
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -89,7 +93,7 @@ export function useGeolocation(options = {}) {
           setIsLoading(false);
           reject(new Error(friendlyMessage));
         },
-        defaultOptions
+        geoOptions
       );
     });
   }, []);
