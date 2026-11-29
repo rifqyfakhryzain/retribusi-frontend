@@ -10,6 +10,15 @@ import retribusiService from "../../services/retribusiService";
 import socket from "../../services/socket";
 import DashboardLiveMap from "../../components/map/DashboardLiveMap";
 import {
+  formatRupiah,
+  formatTanggalIndo,
+  formatTanggalSingkat,
+  formatWaktuWIB,
+  getTodayString,
+  getYesterdayString,
+  getAdjacentDayString,
+} from "../../utils/formatters";
+import {
   DollarSign,
   Activity,
   QrCode,
@@ -40,47 +49,6 @@ export default function DashboardPage() {
   const [activeMenu, setActiveMenu] = useState("live");
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Helper Format Tanggal Lokal (WIB)
-  const getTodayString = () => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  };
-
-  const getYesterdayString = () => {
-    const date = new Date();
-    date.setDate(date.getDate() - 1);
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  };
-
-  const formatTanggalIndo = (dateStr) => {
-    if (!dateStr) return "";
-    const [year, month, day] = dateStr.split("-").map(Number);
-    const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString("id-ID", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  };
-
-  const formatTanggalSingkat = (dateStr) => {
-    if (!dateStr) return "";
-    const [year, month, day] = dateStr.split("-").map(Number);
-    const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
   // State Filter Periode Tanggal Penarikan (Default: Hari Ini)
   const [selectedDate, setSelectedDate] = useState(getTodayString());
   const isToday = selectedDate === getTodayString();
@@ -88,25 +56,12 @@ export default function DashboardPage() {
 
   // Handler Navigasi Hari Sebelumnya & Berikutnya
   const handlePrevDay = () => {
-    const [y, m, d] = selectedDate.split("-").map(Number);
-    const prev = new Date(y, m - 1, d);
-    prev.setDate(prev.getDate() - 1);
-    const newY = prev.getFullYear();
-    const newM = String(prev.getMonth() + 1).padStart(2, "0");
-    const newD = String(prev.getDate()).padStart(2, "0");
-    setSelectedDate(`${newY}-${newM}-${newD}`);
+    setSelectedDate(getAdjacentDayString(selectedDate, -1));
   };
 
   const handleNextDay = () => {
-    const [y, m, d] = selectedDate.split("-").map(Number);
-    const next = new Date(y, m - 1, d);
-    next.setDate(next.getDate() + 1);
-    const todayStr = getTodayString();
-    const newY = next.getFullYear();
-    const newM = String(next.getMonth() + 1).padStart(2, "0");
-    const newD = String(next.getDate()).padStart(2, "0");
-    const nextStr = `${newY}-${newM}-${newD}`;
-    if (nextStr <= todayStr) {
+    const nextStr = getAdjacentDayString(selectedDate, 1);
+    if (nextStr <= getTodayString()) {
       setSelectedDate(nextStr);
     }
   };
@@ -282,10 +237,8 @@ export default function DashboardPage() {
       setRealtimeNotification({
         type: "SUCCESS",
         title: "SETORAN LAPAK DITERIMA",
-        message: `Kios ${newTrx.kode_kios} (${newTrx.nama_pemilik}) telah melunasi Rp ${Number(
-          newTrx.nominal,
-        ).toLocaleString("id-ID")}`,
-        time: new Date().toLocaleTimeString("id-ID"),
+        message: `Kios ${newTrx.kode_kios} (${newTrx.nama_pemilik}) telah melunasi ${formatRupiah(newTrx.nominal)}`,
+        time: formatWaktuWIB(new Date()),
         isTodayView: isCurrentlyToday,
       });
     };
@@ -810,10 +763,7 @@ export default function DashboardPage() {
                     <DollarSign className="h-4 w-4 text-emerald-700 stroke-[1.75]" />
                   </div>
                   <div className="text-2xl font-semibold text-slate-900 tabular-nums mt-2">
-                    Rp{" "}
-                    {Number(stats.total_nominal_terkumpul || 0).toLocaleString(
-                      "id-ID",
-                    )}
+                    {formatRupiah(stats.total_nominal_terkumpul || 0)}
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
                     {stats.total_transaksi_lunas || 0} transaksi berhasil
@@ -941,7 +891,7 @@ export default function DashboardPage() {
 
                           <div className="text-right space-y-1">
                             <span className="font-mono font-semibold text-slate-900 block text-xs tabular-nums">
-                              Rp {Number(trx.nominal).toLocaleString("id-ID")}
+                              {formatRupiah(trx.nominal)}
                             </span>
                             {trx.status === "LUNAS" ? (
                               <Badge variant="success" size="sm">
@@ -1008,14 +958,7 @@ export default function DashboardPage() {
                             }`}
                           >
                             <td className="py-3 px-4 font-mono text-slate-500 text-xs">
-                              {new Date(trx.created_at).toLocaleTimeString(
-                                "id-ID",
-                                {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                  second: "2-digit",
-                                },
-                              )}
+                              {formatWaktuWIB(trx.created_at)}
                             </td>
                             <td className="py-3 px-4">
                               <span className="font-mono font-semibold text-slate-900 mr-1.5">
@@ -1034,7 +977,7 @@ export default function DashboardPage() {
                               {trx.petugas || "Petugas"}
                             </td>
                             <td className="py-3 px-4 text-right font-semibold text-slate-900 tabular-nums">
-                              Rp {Number(trx.nominal).toLocaleString("id-ID")}
+                              {formatRupiah(trx.nominal)}
                             </td>
                             <td className="py-3 px-4">
                               {trx.is_geofence_valid ? (
@@ -1155,10 +1098,7 @@ export default function DashboardPage() {
                               </Badge>
                             </td>
                             <td className="py-3 px-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                              Rp{" "}
-                              {Number(kios.tarif_retribusi).toLocaleString(
-                                "id-ID",
-                              )}
+                              {formatRupiah(kios.tarif_retribusi)}
                             </td>
                             <td className="py-3 px-4 text-center">
                               <Button
@@ -1245,14 +1185,7 @@ export default function DashboardPage() {
                             className="hover:bg-rose-50/30 transition-colors"
                           >
                             <td className="py-3 px-4 font-mono text-slate-500">
-                              {new Date(trx.created_at).toLocaleTimeString(
-                                "id-ID",
-                                {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                  second: "2-digit",
-                                },
-                              )}
+                              {formatWaktuWIB(trx.created_at)}
                             </td>
                             <td className="py-3 px-4 font-mono font-semibold text-slate-900">
                               {trx.kode_kios}
@@ -1339,11 +1272,7 @@ export default function DashboardPage() {
                     {selectedKios.jenis_dagangan} - {selectedKios.lantai}
                   </div>
                   <div className="text-xs font-mono font-semibold text-emerald-700 mt-1 tabular-nums">
-                    Tarif Retribusi: Rp{" "}
-                    {Number(selectedKios.tarif_retribusi).toLocaleString(
-                      "id-ID",
-                    )}{" "}
-                    / hari
+                    Tarif Retribusi: {formatRupiah(selectedKios.tarif_retribusi)} / hari
                   </div>
                 </div>
               </div>
