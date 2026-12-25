@@ -2,8 +2,8 @@ import { Building2, Menu, Check, RefreshCw } from "lucide-react";
 import { formatTanggalIndo } from "../../../../utils/formatters";
 
 /**
- * Header navigasi instansi penuh di bagian atas dasbor UPTD
- * Menampilkan identitas pengelola, context halaman aktif, status WebSocket live sync,
+ * Header navigasi instansi penuh di bagian atas dasbor PT. Bangun Niaga Perkasa
+ * Menampilkan identitas pengelola, context halaman aktif, mode akses, status WebSocket live sync,
  * serta tombol sinkronisasi data manual
  */
 export default function DashboardHeader({
@@ -12,6 +12,7 @@ export default function DashboardHeader({
   activeMenu,
   selectedDate,
   isToday,
+  isKepalaCabang = false,
   isSocketConnected,
   syncFeedback,
   isSyncing,
@@ -71,8 +72,14 @@ export default function DashboardHeader({
         </div>
       </div>
 
-      {/* Sisi Kanan: Status Koneksi WebSocket & Tombol Sinkronisasi Manual */}
+      {/* Sisi Kanan: Mode Pengawas, Status Koneksi WebSocket & Tombol Sinkronisasi Manual */}
       <div className="flex items-center gap-2 sm:gap-3">
+        {isKepalaCabang && (
+          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-900/70 text-emerald-100 border border-emerald-600/80 select-none">
+            Mode Pengawas &bull; Read-Only
+          </span>
+        )}
+
         {isToday ? (
           isSocketConnected ? (
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-900/90 text-emerald-100 border border-emerald-700 select-none">
