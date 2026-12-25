@@ -1,6 +1,20 @@
 /**
- * Konstanta operasional sistem retribusi, interval waktu, dan toleransi spasial
+ * Konstanta operasional sistem retribusi, role RBAC, interval waktu, dan toleransi spasial
  */
+
+export const ROLES = {
+  ADMIN: "ADMIN",
+  KEPALA_CABANG: "KEPALA_CABANG",
+  PETUGAS: "PETUGAS",
+};
+
+export const DASHBOARD_ROLES = [ROLES.ADMIN, ROLES.KEPALA_CABANG];
+
+export const ROLE_LABELS = {
+  [ROLES.ADMIN]: "Administrator",
+  [ROLES.KEPALA_CABANG]: "Kepala Cabang",
+  [ROLES.PETUGAS]: "Petugas Lapangan",
+};
 
 export const RETRIBUSI_TIMING = {
   HEARTBEAT_INTERVAL_MS: 12000,
