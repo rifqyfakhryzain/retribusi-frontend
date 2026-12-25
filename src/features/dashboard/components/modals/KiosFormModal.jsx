@@ -45,7 +45,7 @@ export default function KiosFormModal({
 
       <form onSubmit={onSubmit} className="space-y-3.5">
         <Input
-          label="Kode Kios (Format Resmi UPTD)"
+          label="Kode Kios (Format Resmi)"
           placeholder="Contoh: K-LT1-15, K-BSM-05"
           required
           value={form.kode_kios}
