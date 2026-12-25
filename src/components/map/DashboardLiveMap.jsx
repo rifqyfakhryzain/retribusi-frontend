@@ -5,7 +5,7 @@ import { PASAR_CICALENGKA_POLYGON, PASAR_CENTER } from "../../utils/geofence";
 import { Layers, Navigation, Calendar } from "lucide-react";
 
 /**
- * Komponen Peta Interaktif Spasial untuk Dasbor Monitoring Admin UPTD
+ * Komponen Peta Interaktif Spasial untuk Dasbor Monitoring PT. Bangun Niaga Perkasa
  * Desain: Enterprise GovTech Control Room (Nuansa Hijau Pasar Cicalengka)
  * Mendukung filter harian (Hari Ini, Kemarin, atau Tanggal Spesifik)
  */
