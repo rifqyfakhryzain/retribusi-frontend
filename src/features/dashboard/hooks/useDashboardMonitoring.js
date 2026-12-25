@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import retribusiService from "../../../services/retribusiService";
 import socket from "../../../services/socket";
 import { formatRupiah, formatWaktuWIB, getTodayString } from "../../../utils/formatters";
-import { RETRIBUSI_TIMING } from "../../../constants/retribusi";
+import { RETRIBUSI_TIMING, GPS_CONFIG } from "../../../constants/retribusi";
 
 const INITIAL_STATS = {
   total_transaksi_lunas: 0,
@@ -128,7 +128,9 @@ export function useDashboardMonitoring({ selectedDate, kiosList = [] }) {
 
     const handleFraudTerdeteksi = (payload) => {
       const todayStr = getTodayString();
-      if (selectedDate === todayStr) {
+      const isCurrentlyToday = selectedDate === todayStr;
+
+      if (isCurrentlyToday) {
         setStats((prev) => ({
           ...prev,
           total_fraud_ditolak: (prev.total_fraud_ditolak || 0) + 1,
@@ -136,12 +138,32 @@ export function useDashboardMonitoring({ selectedDate, kiosList = [] }) {
         fetchMonitoringData(true, todayStr);
       }
 
+      const detail = payload.data;
+      const detailParts = [];
+      if (detail?.kode_kios) detailParts.push(`Kios ${detail.kode_kios}`);
+      if (detail?.petugas) detailParts.push(`Petugas: ${detail.petugas}`);
+      if (
+        typeof detail?.latitude === "number" &&
+        typeof detail?.longitude === "number"
+      ) {
+        detailParts.push(
+          `GPS ${detail.latitude.toFixed(GPS_CONFIG.DECIMAL_PRECISION)}, ${detail.longitude.toFixed(GPS_CONFIG.DECIMAL_PRECISION)}`,
+        );
+      }
+
+      const baseMessage =
+        payload.message || "Upaya penagihan di luar radius pasar diblokir!";
+      const enrichedMessage =
+        detailParts.length > 0
+          ? `${baseMessage} (${detailParts.join(" • ")})`
+          : baseMessage;
+
       setRealtimeNotification({
         type: "FRAUD",
         title: "PERINGATAN AUDIT SPASIAL",
-        message: payload.message || "Upaya penagihan di luar radius pasar diblokir!",
-        time: new Date().toLocaleTimeString("id-ID"),
-        isTodayView: selectedDate === todayStr,
+        message: enrichedMessage,
+        time: formatWaktuWIB(new Date()),
+        isTodayView: isCurrentlyToday,
       });
     };
 
