@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import Alert from "../../components/ui/Alert";
 import DashboardLiveMap from "../../components/map/DashboardLiveMap";
 import { formatTanggalIndo, getTodayString } from "../../utils/formatters";
+import { ROLES } from "../../constants/retribusi";
 import { useAuth } from "../../context/AuthContext";
 import { useDashboardFilter } from "./hooks/useDashboardFilter";
 import { useKiosManagement } from "./hooks/useKiosManagement";
@@ -19,12 +20,14 @@ import KiosStickerModal from "./components/modals/KiosStickerModal";
 import KiosFormModal from "./components/modals/KiosFormModal";
 
 /**
- * Halaman Dasbor Pemantauan UPTD Pasar Cicalengka (Orchestrator)
+ * Halaman Dasbor Pemantauan PT. Bangun Niaga Perkasa (Orchestrator)
  * Menghubungkan telemetri transaksi real-time, audit spasial satelit,
- * katalog kios pedagang, serta modal penerbitan dan pencetakan stiker QR
+ * katalog kios pedagang (khusus Admin), serta modal penerbitan dan pencetakan stiker QR
  */
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user, role, logout } = useAuth();
+  const isAdmin = role === ROLES.ADMIN;
+  const isKepalaCabang = role === ROLES.KEPALA_CABANG;
 
   const {
     activeMenu,
@@ -89,6 +92,7 @@ export default function DashboardPage() {
         activeMenu={activeMenu}
         selectedDate={selectedDate}
         isToday={isToday}
+        isKepalaCabang={isKepalaCabang}
         isSocketConnected={isSocketConnected}
         syncFeedback={syncFeedback}
         isSyncing={isSyncing}
@@ -105,6 +109,7 @@ export default function DashboardPage() {
           setIsMobileSidebarOpen={setIsMobileSidebarOpen}
           isToday={isToday}
           isSocketConnected={isSocketConnected}
+          isAdmin={isAdmin}
           kiosCount={kiosList.length}
           rejectedCount={rejectedTransactions.length}
           user={user}
@@ -208,8 +213,8 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* VIEW 2: KATALOG KIOS & QR */}
-          {activeMenu === "kios" && (
+          {/* VIEW 2: KATALOG KIOS & QR (Khusus Admin) */}
+          {isAdmin && activeMenu === "kios" && (
             <div className="space-y-4">
               {kiosError && <Alert variant="error" message={kiosError} />}
 
@@ -239,24 +244,28 @@ export default function DashboardPage() {
         </main>
       </div>
 
-      {/* Modal 1: Preview & Cetak Stiker QR */}
-      <KiosStickerModal
-        kios={selectedKios}
-        onClose={() => setSelectedKios(null)}
-      />
+      {/* Modal 1: Preview & Cetak Stiker QR (Khusus Admin) */}
+      {isAdmin && (
+        <KiosStickerModal
+          kios={selectedKios}
+          onClose={() => setSelectedKios(null)}
+        />
+      )}
 
-      {/* Modal 2: Form Registrasi Kios Baru */}
-      <KiosFormModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        form={newKiosForm}
-        setForm={setNewKiosForm}
-        onSubmit={handleCreateKios}
-        isSubmitting={isSubmittingKios}
-        error={addKiosError}
-        setError={setAddKiosError}
-        success={addKiosSuccess}
-      />
+      {/* Modal 2: Form Registrasi Kios Baru (Khusus Admin) */}
+      {isAdmin && (
+        <KiosFormModal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          form={newKiosForm}
+          setForm={setNewKiosForm}
+          onSubmit={handleCreateKios}
+          isSubmitting={isSubmittingKios}
+          error={addKiosError}
+          setError={setAddKiosError}
+          success={addKiosSuccess}
+        />
+      )}
     </div>
   );
 }
