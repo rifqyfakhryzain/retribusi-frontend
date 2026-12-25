@@ -1,7 +1,7 @@
 import { io } from "socket.io-client";
 
 /**
- * Socket.io Client Instance untuk Sinkronisasi Real-Time Dasbor UPTD
+ * Socket.io Client Instance untuk Sinkronisasi Real-Time Dasbor PT. Bangun Niaga Perkasa
  * Menggunakan mode WebSocket murni dengan fallback polling dan reconnect otomatis tanpa henti.
  */
 const getSocketUrl = () => {
