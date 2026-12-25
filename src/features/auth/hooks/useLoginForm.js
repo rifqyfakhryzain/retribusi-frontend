@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { DASHBOARD_ROLES } from "../../../constants/retribusi";
 
 /**
  * Hook untuk mengelola input otentikasi, validasi kredensial, submit login,
@@ -32,7 +33,7 @@ export function useLoginForm() {
       setLoading(true);
       const user = await login(username, password);
 
-      if (user.role === "ADMIN") {
+      if (DASHBOARD_ROLES.includes(user.role)) {
         navigate("/dashboard", { replace: true });
       } else {
         navigate("/scanner", { replace: true });
