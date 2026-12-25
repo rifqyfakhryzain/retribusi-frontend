@@ -4,6 +4,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./features/auth/LoginPage";
 import ScannerPage from "./features/scanner/ScannerPage";
 import DashboardPage from "./features/dashboard/DashboardPage";
+import { ROLES, DASHBOARD_ROLES } from "./constants/retribusi";
 
 /**
  * Pengarah Rute Root (/)
@@ -20,7 +21,7 @@ function RootRedirect() {
     return <Navigate to="/login" replace />;
   }
 
-  if (role === "ADMIN") {
+  if (DASHBOARD_ROLES.includes(role)) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -36,12 +37,12 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
 
           {/* Halaman Pemindai QR (Khusus Role PETUGAS) */}
-          <Route element={<ProtectedRoute allowedRoles={["PETUGAS"]} />}>
+          <Route element={<ProtectedRoute allowedRoles={[ROLES.PETUGAS]} />}>
             <Route path="/scanner" element={<ScannerPage />} />
           </Route>
 
-          {/* Halaman Dasbor UPTD (Khusus Role ADMIN) */}
-          <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
+          {/* Halaman Dasbor PT. Bangun Niaga Perkasa (Role ADMIN & KEPALA_CABANG) */}
+          <Route element={<ProtectedRoute allowedRoles={DASHBOARD_ROLES} />}>
             <Route path="/dashboard" element={<DashboardPage />} />
           </Route>
 
