@@ -1,11 +1,12 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Loader2 } from "lucide-react";
+import { ROLES, DASHBOARD_ROLES } from "../constants/retribusi";
 
 /**
  * Komponen Penjaga Rute (Auth Guard)
  * Mencegah pengguna yang belum login masuk ke halaman khusus,
- * serta memastikan role pengguna (ADMIN / PETUGAS) sesuai hak aksesnya.
+ * serta memastikan role pengguna (ADMIN / KEPALA_CABANG / PETUGAS) sesuai hak aksesnya.
  */
 export default function ProtectedRoute({ allowedRoles }) {
   const { isAuthenticated, role, isLoading } = useAuth();
@@ -29,9 +30,9 @@ export default function ProtectedRoute({ allowedRoles }) {
   // Jika ada pembatasan role dan role pengguna tidak terdaftar:
   if (allowedRoles && !allowedRoles.includes(role)) {
     // Alihkan ke halaman yang sesuai dengan perannya
-    if (role === "ADMIN") {
+    if (DASHBOARD_ROLES.includes(role)) {
       return <Navigate to="/dashboard" replace />;
-    } else if (role === "PETUGAS") {
+    } else if (role === ROLES.PETUGAS) {
       return <Navigate to="/scanner" replace />;
     }
     return <Navigate to="/login" replace />;
