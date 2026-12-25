@@ -1,9 +1,10 @@
 import { Activity, QrCode, ShieldAlert, LogOut } from "lucide-react";
 import Button from "../../../../components/ui/Button";
+import { ROLE_LABELS } from "../../../../constants/retribusi";
 
 /**
- * Sidebar navigasi dasbor UPTD dengan backdrop responsif mobile,
- * daftar menu utama (Live, Kios, Fraud), indikator jumlah entri, dan tombol logout
+ * Sidebar navigasi dasbor PT. Bangun Niaga Perkasa dengan backdrop responsif mobile,
+ * daftar menu berbasis hak akses (RBAC), indikator jumlah entri, dan tombol logout
  */
 export default function DashboardSidebar({
   activeMenu,
@@ -12,6 +13,7 @@ export default function DashboardSidebar({
   setIsMobileSidebarOpen,
   isToday,
   isSocketConnected,
+  isAdmin = false,
   kiosCount = 0,
   rejectedCount = 0,
   user,
@@ -68,32 +70,34 @@ export default function DashboardSidebar({
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveMenu("kios");
-              setIsMobileSidebarOpen(false);
-            }}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-              activeMenu === "kios"
-                ? "bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200/60 shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <QrCode
-                className={`h-4 w-4 stroke-[1.75] ${
-                  activeMenu === "kios"
-                    ? "text-emerald-700"
-                    : "text-slate-400"
-                }`}
-              />
-              <span>Katalog Kios & QR</span>
-            </div>
-            <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 text-slate-600 font-mono font-semibold border border-slate-200">
-              {kiosCount}
-            </span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMenu("kios");
+                setIsMobileSidebarOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                activeMenu === "kios"
+                  ? "bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200/60 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <QrCode
+                  className={`h-4 w-4 stroke-[1.75] ${
+                    activeMenu === "kios"
+                      ? "text-emerald-700"
+                      : "text-slate-400"
+                  }`}
+                />
+                <span>Katalog Kios & QR</span>
+              </div>
+              <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 text-slate-600 font-mono font-semibold border border-slate-200 tabular-nums">
+                {kiosCount}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -125,7 +129,7 @@ export default function DashboardSidebar({
           {/* Navigasi Logout Khusus Tampilan Mobile */}
           <div className="pt-3 mt-2 border-t border-slate-200/80 lg:hidden">
             <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Sesi Petugas
+              Sesi Pengguna
             </div>
             <button
               type="button"
@@ -141,14 +145,14 @@ export default function DashboardSidebar({
           </div>
         </nav>
 
-        {/* Footer Sidebar: Info Admin & Logout */}
+        {/* Footer Sidebar: Info Pengguna & Logout */}
         <div className="p-3 border-t border-slate-200 bg-slate-50/50 shrink-0">
           <div className="px-1 mb-2.5">
             <p className="text-xs font-semibold text-slate-900 truncate">
-              {user?.nama || "Admin UPTD"}
+              {user?.nama || ROLE_LABELS[user?.role] || "Pengguna"}
             </p>
             <p className="text-[11px] text-slate-500 font-sans truncate">
-              Administrator &bull; UPTD Cicalengka
+              {ROLE_LABELS[user?.role] || "Pengguna"} &bull; PT. Bangun Niaga Perkasa
             </p>
           </div>
 
