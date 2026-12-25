@@ -29,7 +29,7 @@ export const retribusiService = {
   },
 
   /**
-   * Mengambil seluruh log transaksi untuk Dasbor Monitoring Real-Time (Admin UPTD)
+   * Mengambil seluruh log transaksi untuk Dasbor Monitoring Real-Time (Admin & Kepala Cabang)
    * @param {Object} [params] - { tanggal, limit }
    * @returns {Promise<Object>}
    */
