@@ -1,4 +1,4 @@
-import { Activity, QrCode, ShieldAlert, LogOut } from "lucide-react";
+import { Activity, QrCode, Users, ShieldAlert, LogOut } from "lucide-react";
 import Button from "../../../../components/ui/Button";
 import { ROLE_LABELS } from "../../../../constants/retribusi";
 
@@ -15,6 +15,7 @@ export default function DashboardSidebar({
   isSocketConnected,
   isAdmin = false,
   kiosCount = 0,
+  usersCount = 0,
   rejectedCount = 0,
   user,
   onLogout,
@@ -95,6 +96,35 @@ export default function DashboardSidebar({
               </div>
               <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 text-slate-600 font-mono font-semibold border border-slate-200 tabular-nums">
                 {kiosCount}
+              </span>
+            </button>
+          )}
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMenu("users");
+                setIsMobileSidebarOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                activeMenu === "users"
+                  ? "bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200/60 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Users
+                  className={`h-4 w-4 stroke-[1.75] ${
+                    activeMenu === "users"
+                      ? "text-emerald-700"
+                      : "text-slate-400"
+                  }`}
+                />
+                <span>Manajemen Pengguna</span>
+              </div>
+              <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 text-slate-600 font-mono font-semibold border border-slate-200 tabular-nums">
+                {usersCount}
               </span>
             </button>
           )}
