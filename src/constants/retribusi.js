@@ -16,6 +16,18 @@ export const ROLE_LABELS = {
   [ROLES.PETUGAS]: "Petugas Lapangan",
 };
 
+export const ROLE_OPTIONS = [
+  { value: ROLES.PETUGAS, label: "Petugas Lapangan" },
+  { value: ROLES.ADMIN, label: "Administrator" },
+  { value: ROLES.KEPALA_CABANG, label: "Kepala Cabang" },
+];
+
+export const FILTER_STATUS_OPTIONS = [
+  { value: "ALL", label: "Semua Status" },
+  { value: "ACTIVE", label: "Aktif" },
+  { value: "INACTIVE", label: "Nonaktif" },
+];
+
 export const RETRIBUSI_TIMING = {
   HEARTBEAT_INTERVAL_MS: 12000,
   ROW_HIGHLIGHT_DURATION_MS: 2500,
