@@ -25,6 +25,8 @@ export default function DashboardHeader({
         return "Monitoring Live";
       case "kios":
         return "Katalog Kios & Registrasi Stiker QR";
+      case "users":
+        return "Manajemen Pengguna";
       case "fraud":
         return "Log Pelanggaran";
       default:
