@@ -2,13 +2,15 @@ import Modal from "../../../../components/ui/Modal";
 import Button from "../../../../components/ui/Button";
 import Input from "../../../../components/ui/Input";
 import Alert from "../../../../components/ui/Alert";
+import { ZONA_LANTAI_OPTIONS } from "../../../../constants/retribusi";
 
 /**
- * Modal dialog formulir pendaftaran lapak kios pedagang baru
- * yang akan diterbitkan bersama token tanda tangan kriptografi HMAC-SHA256
+ * Modal dialog formulir penerbitan kios baru atau pembaruan data/tarif kios
+ * Mendukung prop mode="create" | "edit"
  */
 export default function KiosFormModal({
   isOpen,
+  mode = "create",
   onClose,
   form,
   setForm,
@@ -20,12 +22,18 @@ export default function KiosFormModal({
 }) {
   if (!isOpen) return null;
 
+  const isEdit = mode === "edit";
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Penerbitan Kios & Stiker Baru"
-      subtitle="Data akan ditandatangani secara kriptografis dengan token HMAC-SHA256"
+      title={isEdit ? "Edit Data Kios" : "Penerbitan Kios & Stiker Baru"}
+      subtitle={
+        isEdit
+          ? "Perbarui identitas pedagang, zona lantai, atau tarif harian lapak"
+          : "Data akan ditandatangani secara kriptografis dengan token HMAC-SHA256"
+      }
     >
       {error && (
         <Alert
@@ -47,9 +55,14 @@ export default function KiosFormModal({
         <Input
           label="Kode Kios (Format Resmi)"
           placeholder="Contoh: K-LT1-15, K-BSM-05"
-          required
+          required={!isEdit}
+          disabled={isEdit}
+          helperText={
+            isEdit ? "Kode kios dikunci karena melekat pada stiker QR fisik." : undefined
+          }
           value={form.kode_kios}
           onChange={(e) => setForm({ ...form, kode_kios: e.target.value })}
+          className={isEdit ? "bg-slate-50 text-slate-500 font-mono cursor-not-allowed" : "font-mono"}
         />
 
         <Input
@@ -77,9 +90,11 @@ export default function KiosFormModal({
             onChange={(e) => setForm({ ...form, lantai: e.target.value })}
             className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-emerald-700 bg-white text-slate-800 cursor-pointer"
           >
-            <option value="LANTAI_1">Lantai 1 - Sektor Sayur / Kering</option>
-            <option value="LANTAI_2">Lantai 2 - Sektor Pakaian / Tekstil</option>
-            <option value="BASEMENT">Basement - Sektor Basah (Blindspot Satelit)</option>
+            {ZONA_LANTAI_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -95,6 +110,7 @@ export default function KiosFormModal({
               tarif_retribusi: Number(e.target.value),
             })
           }
+          className="tabular-nums font-mono"
         />
 
         <div className="pt-3 flex gap-2.5 border-t border-slate-200 mt-2">
@@ -114,7 +130,7 @@ export default function KiosFormModal({
             isLoading={isSubmitting}
             className="flex-1"
           >
-            Terbitkan Kios
+            {isEdit ? "Simpan Perubahan" : "Terbitkan Kios"}
           </Button>
         </div>
       </form>
