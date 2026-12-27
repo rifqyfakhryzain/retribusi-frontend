@@ -215,17 +215,18 @@ export function useDashboardMonitoring({ selectedDate, kiosList = [] }) {
     return transactions.filter((t) => t.status === "DITOLAK" || !t.is_geofence_valid);
   }, [transactions]);
 
-  // Kalkulasi Lapak Lunas & Belum Lunas
+  // Kalkulasi Lapak Lunas & Belum Lunas (hanya menghitung kios aktif)
   const { totalLunasCount, belumLunasCount } = useMemo(() => {
+    const activeKiosCount = kiosList.filter((k) => k.is_active !== false).length;
     const lunasSet = new Set(
       transactions
         .filter((t) => t.status === "LUNAS")
         .map((t) => t.kios_id || t.kode_kios),
     );
     const lunasCount = lunasSet.size > 0 ? lunasSet.size : stats.total_transaksi_lunas || 0;
-    const belumCount = Math.max(0, (kiosList.length || 0) - lunasCount);
+    const belumCount = Math.max(0, activeKiosCount - lunasCount);
     return { totalLunasCount: lunasCount, belumLunasCount: belumCount };
-  }, [transactions, stats.total_transaksi_lunas, kiosList.length]);
+  }, [transactions, stats.total_transaksi_lunas, kiosList]);
 
   return {
     stats,
