@@ -35,6 +35,32 @@ export const kiosService = {
   },
 
   /**
+   * Memperbarui data master atau tarif kios (Khusus Admin)
+   * Kontrak endpoint: PUT /api/qrcode/kios/:id
+   * @param {number|string} id - ID kios
+   * @param {Object} kiosData - { nama_pemilik, jenis_dagangan, lantai, tarif_retribusi }
+   * @returns {Promise<Object>} Data kios yang telah diperbarui
+   */
+  async updateKios(id, kiosData) {
+    const response = await api.put(`/qrcode/kios/${id}`, kiosData);
+    return response.data;
+  },
+
+  /**
+   * Mengubah status aktif/nonaktif kios secara soft delete (Khusus Admin)
+   * Kontrak endpoint: PATCH /api/qrcode/kios/:id/status
+   * @param {number|string} id - ID kios
+   * @param {boolean} isActive - Status operasional baru
+   * @returns {Promise<Object>} Data kios dengan status terbaru
+   */
+  async updateKiosStatus(id, isActive) {
+    const response = await api.patch(`/qrcode/kios/${id}/status`, {
+      is_active: isActive,
+    });
+    return response.data;
+  },
+
+  /**
    * Memverifikasi keaslian token QR Code saat dipindai kamera (Petugas / Admin)
    * @param {string} qrToken - Token Base64 dari QR Code
    * @returns {Promise<Object>} Hasil verifikasi kios asli
